@@ -1,0 +1,32 @@
+name: Odi ODTU takip
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Ayarlari hazirla
+        env:
+          ODI_CURL: ${{ secrets.ODI_CURL }}
+          ODI_NTFY_TOPIC: ${{ secrets.ODI_NTFY_TOPIC }}
+        run: |
+          printf '%s' "$ODI_CURL" > curl.txt
+          printf '{"ntfy_topic": "%s"}' "$ODI_NTFY_TOPIC" > config.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: odi-state-${{ github.run_id }}
+          restore-keys: odi-state-
+      - run: python odi_odtu_bildirim.py --once
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: odi-state-${{ github.run_id }}
